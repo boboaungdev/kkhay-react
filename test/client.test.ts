@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { KkhayApiClient } from "../src/client.js";
+import { KkhayApiClient, KkhayApiError } from "../src/client.js";
 
 describe("KkhayApiClient", () => {
   const originalFetch = globalThis.fetch;
@@ -57,9 +57,12 @@ describe("KkhayApiClient", () => {
     const invoice = await client.createInvoice({
       amount: 49.99,
       currency: "usd",
-      payNetwork: "BSC",
-      payToken: "usdt",
+      payNetwork: "BASE",
+      payToken: "usdc",
       orderId: "ORD-1",
+      customerName: "Alice",
+      customerEmail: "alice@example.com",
+      ipnCallbackUrl: "https://example.com/webhook",
     });
 
     expect(fetchMock).toHaveBeenCalledTimes(1);
@@ -67,15 +70,18 @@ describe("KkhayApiClient", () => {
     expect(url).toBe("https://api.kkhay.com/v1/gateway/invoices");
     expect(options.method).toBe("POST");
     expect(options.headers["x-api-key"]).toBe("kkhay_pk_live_123");
-    expect(options.headers["User-Agent"]).toBe("@kkhay/react/1.0.4");
+    expect(options.headers["User-Agent"]).toBe("@kkhay/react/1.0.5");
 
     const body = JSON.parse(options.body);
     expect(body.amount).toBe(49.99);
     expect(body.priceAmount).toBe(49.99);
     expect(body.currency).toBe("USD");
-    expect(body.payNetwork).toBe("bsc");
-    expect(body.payToken).toBe("USDT");
+    expect(body.payNetwork).toBe("base");
+    expect(body.payToken).toBe("USDC");
     expect(body.orderId).toBe("ORD-1");
+    expect(body.customerName).toBe("Alice");
+    expect(body.customerEmail).toBe("alice@example.com");
+    expect(body.ipnCallbackUrl).toBe("https://example.com/webhook");
 
     expect(invoice.id).toBe("0192e2b3-5776-791b-8524-77a834164b12");
     expect(invoice.hostedUrl).toBe("https://kkhay.com/gateway/invoice/0192e2b3-5776-791b-8524-77a834164b12");
@@ -127,5 +133,27 @@ describe("KkhayApiClient", () => {
     const [url] = fetchMock.mock.calls[0];
     expect(url).toBe("https://api.kkhay.com/health");
     expect(res.status).toBe("ok");
+  });
+
+  it("should throw KkhayApiError with retryAfter on HTTP 429", async () => {
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: false,
+      status: 429,
+      headers: new Headers({ "retry-after": "20" }),
+      json: async () => ({ message: "Too many requests", retryAfter: 20 }),
+    });
+    globalThis.fetch = fetchMock;
+
+    const client = new KkhayApiClient("kkhay_key");
+    await expect(client.getInvoice("inv_429")).rejects.toMatchObject({
+      name: "KkhayApiError",
+      status: 429,
+      retryAfter: 20,
+    });
+    try {
+      await client.getInvoice("inv_429");
+    } catch (err) {
+      expect(err).toBeInstanceOf(KkhayApiError);
+    }
   });
 });

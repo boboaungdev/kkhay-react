@@ -1,6 +1,6 @@
 {
   "name": "@kkhay/react",
-  "version": "1.0.4",
+  "version": "1.0.5",
   "description": "Official drop-in React & Next.js crypto checkout modal and UI SDK for K Khay Gateway.",
   "main": "./dist/index.js",
   "module": "./dist/index.mjs",

@@ -192,20 +192,22 @@ export function BespokeCheckout() {
 
 ## 🌐 Supported Blockchains (190+ Networks)
 
+Default network/token: **`base` / `USDC`**. EVM chains (185+) support native coins + ERC-20/BEP-20 tokens (`USDC`, `USDT`, etc.). Non-EVM chains (**Solana, TON, Tron, Bitcoin, XRPL, Dogecoin, Litecoin, Bitcoin Cash**) accept **native coins only**.
+
 | Network | Code | Type | Popular Tokens |
 | :--- | :--- | :--- | :--- |
+| **Base (Default)** | `base` | EVM (L2) | USDC, ETH, DAI |
 | **BNB Smart Chain** | `bsc` | EVM | USDT, USDC, BNB, DAI |
 | **Polygon** | `polygon` | EVM | USDT, USDC, POL, WETH |
 | **Arbitrum One** | `arbitrum` | EVM (L2) | USDT, USDC, ARB, ETH |
-| **Base** | `base` | EVM (L2) | USDC, ETH, DAI |
-| **Ethereum** | `eth` | EVM (L1) | USDT, USDC, ETH, DAI |
-| **Solana** | `solana` / `sol` | High-Throughput | SOL, USDT, USDC |
-| **TON Network** | `ton` | High-Throughput | TON, USDT |
-| **Tron** | `tron` / `trx` | TRC-20 | TRX, USDT, USDC |
-| **Bitcoin** | `bitcoin` / `btc`| UTXO | BTC |
-| **XRP Ledger** | `xrpl` / `xrp` | Ledger | XRP |
-| **Dogecoin** | `dogecoin` / `doge`| UTXO | DOGE |
-| **Litecoin** | `litecoin` / `ltc` | UTXO | LTC |
+| **Ethereum** | `ethereum` | EVM (L1) | USDT, USDC, ETH, DAI |
+| **Solana** | `solana` | Non-EVM | SOL (native only) |
+| **TON Network** | `ton` | Non-EVM | TON (native only) |
+| **Tron** | `tron` | Non-EVM | TRX (native only) |
+| **Bitcoin** | `bitcoin` | UTXO | BTC (native only) |
+| **XRP Ledger** | `xrpl` | Ledger | XRP (native only) |
+| **Dogecoin** | `dogecoin` | UTXO | DOGE (native only) |
+| **Litecoin** | `litecoin` | UTXO | LTC (native only) |
 
 ---
 

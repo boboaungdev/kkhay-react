@@ -99,6 +99,9 @@ export interface CreateInvoiceOptions {
   title?: string;
   description?: string;
   customer?: CustomerInfo;
+  customerName?: string;
+  customerEmail?: string;
+  ipnCallbackUrl?: string;
   metadata?: Record<string, unknown>;
   returnUrl?: string;
   redirectUrl?: string;

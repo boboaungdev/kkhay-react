@@ -5,6 +5,43 @@
 
 import type { CreateInvoiceOptions, InvoiceData } from "./types/index.js";
 
+/**
+ * Structured API error returned by K Khay Gateway endpoints.
+ */
+export class KkhayApiError extends Error {
+  public readonly status: number;
+  public readonly code?: string;
+  public readonly retryAfter?: number;
+
+  constructor(status: number, message: string, code?: string, retryAfter?: number) {
+    super(message);
+    this.name = "KkhayApiError";
+    this.status = status;
+    this.code = code;
+    this.retryAfter = retryAfter;
+    Object.setPrototypeOf(this, KkhayApiError.prototype);
+  }
+}
+
+function buildApiError(res: Response, data: Record<string, unknown>, fallback: string): KkhayApiError {
+  const message =
+    (typeof data?.message === "string" ? data.message : undefined) ||
+    (typeof data?.error === "string" ? data.error : undefined) ||
+    `${fallback} (${res.status})`;
+  const code = typeof data?.code === "string" ? data.code : undefined;
+  let retryAfter: number | undefined;
+  if (res.status === 429) {
+    const headerVal = res.headers?.get?.("retry-after");
+    const parsedHeader = headerVal ? Number(headerVal) : NaN;
+    if (Number.isFinite(parsedHeader) && parsedHeader > 0) {
+      retryAfter = parsedHeader;
+    } else if (typeof data?.retryAfter === "number" && data.retryAfter > 0) {
+      retryAfter = data.retryAfter;
+    }
+  }
+  return new KkhayApiError(res.status, message, code, retryAfter);
+}
+
 export class KkhayApiClient {
   private readonly apiKey: string;
   private readonly baseUrl: string;
@@ -36,7 +73,10 @@ export class KkhayApiClient {
       payToken: options.payToken ? options.payToken.toUpperCase() : undefined,
       title: options.title || "Checkout",
       description: options.description,
+      customerName: options.customerName || options.customer?.name,
+      customerEmail: options.customerEmail || options.customer?.email,
       customer: options.customer,
+      ipnCallbackUrl: options.ipnCallbackUrl,
       metadata: {
         source: "react-sdk",
         ...options.metadata,
@@ -51,25 +91,25 @@ export class KkhayApiClient {
         Accept: "application/json",
         "Content-Type": "application/json",
         "x-api-key": this.apiKey,
-        "User-Agent": "@kkhay/react/1.0.4",
+        "User-Agent": "@kkhay/react/1.0.5",
       },
       body: JSON.stringify(payload),
     });
 
-    const data = await res.json().catch(() => ({}));
+    const data = (await res.json().catch(() => ({}))) as Record<string, unknown>;
     if (!res.ok) {
-      throw new Error(data?.message || data?.error || `Failed to create invoice (${res.status})`);
+      throw buildApiError(res, data, "Failed to create invoice");
     }
 
-    const rawInvoice = data.invoice || data.data || data;
-    const checkoutUrl = rawInvoice.hostedUrl || rawInvoice.checkoutUrl || "";
+    const rawInvoice = (data.invoice || data.data || data) as Record<string, unknown>;
+    const checkoutUrl = String(rawInvoice.hostedUrl || rawInvoice.checkoutUrl || "");
 
     return {
       ...rawInvoice,
       checkoutUrl,
       hostedUrl: checkoutUrl,
       amount: Number(rawInvoice.amount ?? rawInvoice.priceAmount ?? amount),
-      currency: (rawInvoice.currency || rawInvoice.priceCurrency || currency).toUpperCase(),
+      currency: String(rawInvoice.currency || rawInvoice.priceCurrency || currency).toUpperCase(),
     } as InvoiceData;
   }
 
@@ -79,24 +119,24 @@ export class KkhayApiClient {
       headers: {
         Accept: "application/json",
         "x-api-key": this.apiKey,
-        "User-Agent": "@kkhay/react/1.0.4",
+        "User-Agent": "@kkhay/react/1.0.5",
       },
     });
 
-    const data = await res.json().catch(() => ({}));
+    const data = (await res.json().catch(() => ({}))) as Record<string, unknown>;
     if (!res.ok) {
-      throw new Error(data?.message || data?.error || `Failed to fetch invoice (${res.status})`);
+      throw buildApiError(res, data, "Failed to fetch invoice");
     }
 
-    const rawInvoice = data.invoice || data.data || data;
-    const checkoutUrl = rawInvoice.hostedUrl || rawInvoice.checkoutUrl || "";
+    const rawInvoice = (data.invoice || data.data || data) as Record<string, unknown>;
+    const checkoutUrl = String(rawInvoice.hostedUrl || rawInvoice.checkoutUrl || "");
 
     return {
       ...rawInvoice,
       checkoutUrl,
       hostedUrl: checkoutUrl,
       amount: Number(rawInvoice.amount ?? rawInvoice.priceAmount ?? 0),
-      currency: (rawInvoice.currency || rawInvoice.priceCurrency || "USD").toUpperCase(),
+      currency: String(rawInvoice.currency || rawInvoice.priceCurrency || "USD").toUpperCase(),
     } as InvoiceData;
   }
 
@@ -105,9 +145,13 @@ export class KkhayApiClient {
       method: "GET",
       headers: {
         Accept: "application/json",
-        "User-Agent": "@kkhay/react/1.0.4",
+        "User-Agent": "@kkhay/react/1.0.5",
       },
     });
-    return res.json();
+    const data = (await res.json().catch(() => ({}))) as Record<string, unknown>;
+    if (!res.ok) {
+      throw buildApiError(res, data, "Health check failed");
+    }
+    return data as { status: string };
   }
 }
